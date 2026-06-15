@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Chemical Kinetics Quiz App</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #111827;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 30px 15px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 850px;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+
+    h1 {
+      margin-top: 0;
+      color: #1e3a8a;
+      text-align: center;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #4b5563;
+      margin-bottom: 25px;
+    }
+
+    .progress-container {
+      background: #e5e7eb;
+      border-radius: 20px;
+      overflow: hidden;
+      height: 14px;
+      margin-bottom: 20px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #22c55e);
+      width: 0%;
+      transition: 0.3s;
+    }
+
+    .question-meta {
+      font-weight: bold;
+      color: #2563eb;
+      margin-bottom: 8px;
+    }
+
+    .difficulty {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 13px;
+      margin-bottom: 15px;
+    }
+
+    .question {
+      background: #f9fafb;
+      border-left: 5px solid #2563eb;
+      padding: 18px;
+      border-radius: 10px;
+      line-height: 1.6;
+      margin-bottom: 18px;
+      white-space: pre-line;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      padding: 15px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 16px;
+      resize: vertical;
+    }
+
+    button {
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 15px;
+      margin-top: 14px;
+      margin-right: 8px;
+    }
+
+    .submit-btn {
+      background: #2563eb;
+      color: white;
+    }
+
+    .next-btn {
+      background: #16a34a;
+      color: white;
+    }
+
+    .reset-btn {
+      background: #ef4444;
+      color: white;
+    }
+
+    .result {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 12px;
+      display: none;
+      line-height: 1.6;
+    }
+
+    .good {
+      background: #dcfce7;
+      border-left: 5px solid #16a34a;
+    }
+
+    .okay {
+      background: #fef9c3;
+      border-left: 5px solid #ca8a04;
+    }
+
+    .bad {
+      background: #fee2e2;
+      border-left: 5px solid #dc2626;
+    }
+
+    .sample {
+      background: #f3f4f6;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 10px;
+      white-space: pre-line;
+      font-family: "Courier New", monospace;
+    }
+
+    .score-box {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #1e40af;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .formula {
+      font-family: "Courier New", monospace;
+      background: #eef2ff;
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+
+    ul {
+      margin-top: 6px;
+    }
+
+    @media(max-width: 600px) {
+      .app {
+        padding: 20px;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+    <h1>⚗️ Chemical Kinetics Quiz App</h1>
+    <p class="subtitle">10 progressively harder questions. Answer, get graded, then move on.</p>
+
+    <div class="progress-container">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div id="quizArea">
+      <div class="question-meta" id="questionMeta"></div>
+      <div class="difficulty" id="difficulty"></div>
+      <div class="question" id="questionText"></div>
+
+      <textarea id="answerInput" placeholder="Type your answer here..."></textarea>
+
+      <br>
+      <button class="submit-btn" onclick="submitAnswer()">Submit Answer</button>
+      <button class="next-btn hidden" id="nextBtn" onclick="nextQuestion()">Next Question</button>
+
+      <div class="result" id="resultBox"></div>
+    </div>
+
+    <div id="finalScreen" class="hidden">
+      <h2>🎉 Quiz Complete!</h2>
+      <div class="score-box" id="finalScore"></div>
+      <p id="finalComment"></p>
+      <button class="reset-btn" onclick="restartQuiz()">Restart Quiz</button>
+    </div>
+  </div>
+
+<script>
+const questions = [
+  {
+    difficulty: "Easy",
+    question:
+`For the reaction:
+
+N₂ + 3H₂ → 2NH₃
+
+Write the rate of reaction in terms of the change in concentration of N₂, H₂, and NH₃.`,
+    sample:
+`Rate = -d[N₂]/dt = -(1/3)d[H₂]/dt = +(1/2)d[NH₃]/dt
+
+Reactants have negative signs because their concentrations decrease.
+Products have positive signs because their concentrations increase.`,
+    explanation:
+`You should divide by stoichiometric coefficients. Since 3 moles of H₂ disappear for every 1 mole of N₂, the H₂ rate is divided by 3. Since 2 moles of NH₃ form, the NH₃ rate is divided by 2.`,
+    check: function(ans) {
+      let score = 0;
+      let missed = [];
+
+      if (/n2|nitrogen/i.test(ans) && /-/i.test(ans)) score += 2;
+      else missed.push("You should include a negative term for N₂: -d[N₂]/dt.");
+
+      if (/h2|hydrogen/i.test(ans) && /(1\/3|\/3|0\.333)/i.test(ans)) score += 3;
+      else missed.push("You should divide the H₂ concentration change by 3.");
+
+      if (/nh3|ammonia/i.test(ans) && /(1\/2|\/2|0\.5)/i.test(ans)) score += 3;
+      else missed.push("You should divide the NH₃ concentration change by 2.");
+
+      if (/rate/i.test(ans)) score += 1;
+      else missed.push("Mention that this expression represents the reaction rate.");
+
+      if (/\+|positive|product/i.test(ans)) score += 1;
+      else missed.push("The NH₃ term is positive because it is a product.");
+
+      return {score, missed};
+    }
+  },
+
+  {
+    difficulty: "Easy → Medium",
+    question:
+`Explain the difference between order of reaction and molecularity.
+
+Give at least two differences.`,
+    sample:
+`Order of reaction is the sum of powers of concentration terms in the experimentally determined rate law.
+
+Molecularity is the number of reacting species taking part in an elementary step.
+
+Differences:
+- Order is experimental; molecularity is theoretical.
+- Order can be zero or fractional; molecularity is always a positive whole number.
+- Order applies to overall reactions; molecularity applies only to elementary steps.`,
+    explanation:
+`A very common mistake is to assume order always equals stoichiometric coefficients. That is true only for elementary reactions, not for complex reactions.`,
+    check: function(ans) {
+      let score = 0;
+      let missed = [];
+
+      if (/order/i.test(ans) && /(power|exponent|rate law|sum)/i.test(ans)) score += 3;
+      else missed.push("Define order as the sum of powers/exponents in the rate law.");
+
+      if (/molecularity/i.test(ans) && /(number|no\.|molecules|species|particles)/i.test(ans)) score += 3;
+      else missed.push("Define molecularity as the number of reacting species in an elementary step.");
+
+      if (/experiment|experimental/i.test(ans)) score += 1;
+      else missed.push("Mention that order is determined experimentally.");
+
+      if (/integer|whole|positive/i.test(ans)) score += 1;
+      else missed.push("Mention that molecularity is always a positive whole number.");
+
+      if (/fraction|zero/i.test(ans)) score += 1;
+      else missed.push("Mention that order can be zero or fractional.");
+
+      if (/elementary/i.test(ans)) score += 1;
+      else missed.push("Mention that molecularity applies to elementary reactions/steps.");
+
+      return {score, missed};
+    }
+  },
+
+  {
+    difficulty: "Medium",
+    question:
+`For a reaction, the rate law is:
+
+Rate = k[A]²[B]
+
+Find:
+1. Overall order of reaction
+2. Units of k
+
+Assume rate has units mol L⁻¹ s⁻¹.`,
+    sample:
+`Overall order = 2 + 1 = 3
+
+Rate = k[A]²[B]
+
+Units of k = (mol L⁻¹ s⁻¹) / (mol L⁻¹)³
+= L² mol⁻² s⁻¹`,
+    explanation:
+`For an nth order reaction, units of k are generally:
+
+k = Lⁿ⁻¹ mol¹⁻ⁿ s⁻¹
+
+Here n = 3, so k = L² mol⁻² s⁻¹.`,
+    check: function(ans) {
+      let score = 0;
+      let missed = [];
+
+      if (/3|third/i.test(ans)) score += 4;
+      else missed.push("The overall order is 3 because 2 + 1 = 3.");
+
+      if (/l\^?2|l²|litre\^?2|liter\^?2/i.test(ans)) score += 2;
+      else missed.push("The unit of k should contain L².");
+
+      if (/mol\^-?2|mol⁻²|mole\^-?2/i.test(ans)) score += 2;
+      else missed.push("The unit of k should contain mol⁻².");
+
+      if (/s\^-?1|s⁻¹|per second/i.test(ans)) score += 2;
+      else missed.push("The unit of k should contain s⁻¹.");
+
+      return {score, missed};
+    }
+  },
+
+  {
+    difficulty: "Medium",
+    question:
+`A zero-order reaction has:
+
+[A]₀ = 0.40 mol L⁻¹
+k = 0.020 mol L⁻¹ s⁻¹
+
+Find:
+1. [A] after 10 s
+2. Half-life of the reaction`,
+    sample:
+`For zero order:
+
+[A]t = [A]₀ - kt
+
+[A]t = 0.40 - (0.020)(10)
+[A]t = 0.40 - 0.20
+[A]t = 0.20 mol L⁻¹
+
+Half-life:
+t₁/₂ = [A]₀ / 2k
+t₁/₂ = 0.40 / (2 × 0.020)
+t₁/₂ = 10 s`,
+    explanation:
+`For zero-order reactions, concentration decreases linearly with time. Also, zero-order half-life depends directly on initial concentration.`,
+    check: function(ans) {
+      let score = 0;
+      let missed = [];
+
+      if (/0\.20|0.2/i.test(ans)) score += 4;
+      else missed.push("After 10 s, [A] should be 0.20 mol L⁻¹.");
+
+      if (/10\s*s|10\s*sec|10 seconds/i.test(ans)) score += 4;
+      else missed.push("The half-life should be 10 s.");
+
+      if (/\[?a\]?.*=.*\[?a\]?.*-.*kt|zero/i.test(ans)) score += 2;
+      else missed.push("Use the zero-order equation: [A]t = [A]₀ - kt.");
+
+      return {score, missed};
+    }
+  },
+
+  {
+    difficulty: "Medium",
+    question:
+`A first-order reaction has rate constant:
+
+k = 0.0693 min⁻¹
+
+Find:
+1. Half-life
+2. Percentage of reactant left after 30 minutes`,
+    sample:
+`For a first-order reaction:
+
+t₁/₂ = 0.693 / k
+
+t₁/₂ = 0.693 / 0.0693
+t₁/₂ = 10 min
+
+30 min = 3 half-lives
+
+Amount left = (1/2)³ = 1/8 = 12.5%
+
+So, 12.5% of reactant remains.`,
+    explanation:
+`A shortcut: once you find the half-life is 10 min, 30 min means 3 half-lives. After each half-life, the amount halves.`,
+    check: function(ans) {
+      let score = 0;
+      let missed = [];
+
+      if (/10\s*min|10 minutes/i.test(ans)) score += 4;
+      else missed.push("The half-life is 10 min.");
+
+      if (/12\.5|12.5%|1\/8/i.test(ans)) score += 4;
+      else missed.push("After 30 min, 12.5% of reactant remains.");
+
+      if (/0\.693|half/i.test(ans)) score += 2;
+      else missed.push("Use t₁/₂ = 0.693/k for first-order reactions.");
+
+      return {score, missed};
+    }
+  },
+
+  {
+    difficulty: "Medium → Hard",
+    question:
+`Using the experimental data below, find the rate law.
+
+Experiment 1:
+[A] = 0.10 M, [B] = 0.10 M, Rate = 2 × 10⁻³ M s⁻¹
+
+Experiment 2:
+[A] = 0.20 M, [B] = 0.10 M, Rate = 4 × 10⁻³ M s⁻¹
+
+Experiment 3:
+[A] = 0.10 M, [B] = 0.20 M, Rate = 8 × 10⁻³ M s⁻¹
+
+Find:
+1. Order with respect to A
+2. Order with respect to B
+3. Overall order
+4. Rate law`,
+    sample:
+`Compare Experiments 1 and 2:
+
+[A] doubles, [B] constant.
+Rate doubles.
+So order with respect to A = 1.
+
+Compare Experiments 1 and 3:
+
+[B] doubles, [A] constant.
+Rate becomes 4 times.
+So order with respect to B = 2.
+
+Overall order = 1 + 2 = 3
+
+Rate law:
+Rate = k[A][B]²`,
+    explanation:
+`When one concentration changes and the other stays constant, compare how the rate changes. Doubling concentration and doubling rate means first order. Doubling concentration and quadrupling rate means second order.`,
+    check: function(ans) {
+      let score = 0;
+      let missed = [];
+
+      if (/a.*1|first.*a|order.*a.*1/i.test(ans)) score += 2;
+      else missed.push("Order with respect to A is 1.");
+
+      if (/b.*2|second.*b|order.*b.*2/i.test(ans)) score += 2;
+      else missed.push("Order with respect to B is 2.");
+
+      if (/overall.*3|total.*3|third/i.test(ans)) score += 2;
+      else missed.push("Overall order is 3.");
+
+      if (/rate.*=.*k.*\[?a\]?.*\[?b\]?.*(2|²|\^2)/i.test(ans) || /k.*a.*b.*2/i.test(ans)) score += 4;
+      else missed.push("The rate law is Rate = k[A][B]².");
+
+      return {score, missed};
+    }
+  },
+
+  {
+    difficulty: "Hard",
+    question:
+`Explain pseudo first-order reaction using the hydrolysis of ethyl acetate as an example.
+
+Reaction:
+
+CH₃COOC₂H₅ + H₂O → CH₃COOH + C₂H₅OH
+
+Why does this reaction behave like first order?`,
+    sample:
+`The reaction is actually bimolecular because ethyl acetate and water both react.
+
+Rate = k[CH₃COOC₂H₅][H₂O]
+
+But water is present in very large excess, so its concentration remains almost constant.
+
+Therefore:
+
+k' = k[H₂O]
+
+Rate = k'[CH₃COOC₂H₅]
+
+So the reaction appears to be first order with respect to ethyl acetate. This is called a pseudo first-order reaction.`,
+    explanation:
+`The key idea is that one reactant, usually solvent water, is present in such large excess that its concentration does not change significantly. So it is absorbed into the rate constant.`,
+    check: function(ans) {
+      let score = 0;
+      let missed = [];
+
+      if (/ethyl acetate|ch3cooc2h5|ester/i.test(ans)) score += 1;
+      else missed.push("Use ethyl acetate as the example.");
+
+      if (/water|h2o/i.test(ans)) score += 1;
+      else missed.push("Mention water as the reactant in excess.");
+
+      if (/excess|large amount|constant|unchanged/i.test(ans)) score += 3;
+      else missed.push("Explain that water is in large excess, so its concentration is almost constant.");
+
+      if (/rate.*=.*k.*ethyl|rate.*=.*k.*ch3cooc2h5|rate.*=.*k.*ester/i.test(ans)) score += 2;
+      else missed.push("Show that the rate depends mainly on ethyl acetate concentration.");
+
+      if (/pseudo/i.test(ans)) score += 1;
+      else missed.push("Name it as pseudo first-order.");
+
+      if (/k'|k prime|new rate constant|constant/i.test(ans)) score += 2;
+      else missed.push("Mention that k[H₂O] becomes a new constant k'.");
+
+      return {score, missed};
+    }
+  },
+
+  {
+    difficulty: "Hard",
+    question:
+`For a reaction, the rate constant doubles when temperature increases from 300 K to 310 K.
+
+Estimate the activation energy Ea.
+
+Use:
+
+log(k₂/k₁) = Ea / 2.303R × [1/T₁ - 1/T₂]
+
+Given:
+R = 8.314 J mol⁻¹ K⁻¹
+k₂/k₁ = 2`,
+    sample:
+`log(k₂/k₁) = log 2 = 0.3010
+
+0.3010 = Ea / (2.303 × 8.314) × [1/300 - 1/310]
+
+[1/300 - 1/310] = 10 / 93000 = 1.075 × 10⁻⁴
+
+Ea = (0.3010 × 2.303 × 8.314) / (1.075 × 10⁻⁴)
+
+Ea ≈ 5.36 × 10⁴ J mol⁻¹
+
+Ea ≈ 53.6 kJ mol⁻¹`,
+    explanation:
+`The most common mistakes are forgetting to use Kelvin, using ln instead of log without changing the formula, or leaving Ea in joules without converting to kJ.`,
+    check: function(ans) {
+      let score = 0;
+      let missed = [];
+
+      if (/0\.301|log\s*2/i.test(ans)) score += 2;
+      else missed.push("Use log 2 = 0.3010.");
+
+      if (/300/i.test(ans) && /310/i.test(ans)) score += 1;
+      else missed.push("Use temperatures 300 K and 310 K.");
+
+      if (/8\.314/i.test(ans)) score += 1;
+      else missed.push("Use R = 8.314 J mol⁻¹ K⁻¹.");
+
+      if (/53\.?6|54|5\.36.*10\^?4|53600|54000/i.test(ans)) score += 5;
+      else missed.push("The activation energy should be about 53.6 kJ mol⁻¹.");
+
+      if (/kj|kJ/i.test(ans)) score += 1;
+      else missed.push("Convert the final answer to kJ mol⁻¹ if possible.");
+
+      return {score, missed};
+    }
+  },
+
+  {
+    difficulty: "Very Hard",
+    question:
+`A reaction occurs by the following mechanism:
+
+Step 1: NO + NO ⇌ N₂O₂    fast equilibrium
+Step 2: N₂O₂ + O₂ → 2NO₂  slow
+
+Find the rate law for the overall reaction.`,
+    sample:
+`The slow step determines the rate.
+
+Rate = k₂[N₂O₂][O₂]
+
+But N₂O₂ is an intermediate, so we express it using the fast equilibrium.
+
+For Step 1:
+
+K = [N₂O₂] / [NO]²
+
+So:
+
+[N₂O₂] = K[NO]²
+
+Substitute into the slow-step rate:
+
+Rate = k₂K[NO]²[O₂]
+
+Let k = k₂K
+
+Rate = k[NO]²[O₂]
+
+Overall order = 3`,
+    explanation:
+`You cannot leave the rate law in terms of N₂O₂ because it is an intermediate. Use the fast equilibrium step to replace [N₂O₂] with [NO]².`,
+    check: function(ans) {
+      let score = 0;
+      let missed = [];
+
+      if (/slow/i.test(ans)) score += 1;
+      else missed.push("Mention that the slow step determines the rate.");
+
+      if (/rate.*n2o2.*o2|n2o2.*o2/i.test(ans)) score += 2;
+      else missed.push("Start from the slow step: Rate = k₂[N₂O₂][O₂].");
+
+      if (/intermediate/i.test(ans)) score += 1;
+      else missed.push("Recognize N₂O₂ as an intermediate.");
+
+      if (/n2o2.*no.*2|no.*2.*n2o2|\[no\].*(2|²|\^2)/i.test(ans)) score += 3;
+      else missed.push("Use the fast equilibrium to show [N₂O₂] is proportional to [NO]².");
+
+      if (/rate.*=.*k.*no.*(2|²|\^2).*o2/i.test(ans)) score += 3;
+      else missed.push("Final rate law should be Rate = k[NO]²[O₂].");
+
+      return {score, missed};
+    }
+  },
+
+  {
+    difficulty: "Challenge",
+    question:
+`A student says:
+
+"Adding a catalyst increases the final amount of product because it makes ΔH more negative and shifts equilibrium toward products."
+
+Is the student correct? Explain using activation energy, rate, ΔH, and equilibrium.`,
+    sample:
+`The student is not correct.
+
+A catalyst increases the rate of reaction by providing an alternative pathway with lower activation energy.
+
+It does not change ΔH of the reaction because reactant and product energies remain the same.
+
+It also does not change the equilibrium constant or the final equilibrium amount of product.
+
+A catalyst speeds up both forward and reverse reactions, so equilibrium is reached faster, but the position of equilibrium does not change.`,
+    explanation:
+`Catalysts affect kinetics, not thermodynamics. They lower activation energy and increase rate, but they do not change enthalpy change, Gibbs free energy change, equilibrium constant, or final yield at equilibrium.`,
+    check: function(ans) {
+      let score = 0;
+      let missed = [];
+
+      if (/not correct|incorrect|wrong|no/i.test(ans)) score += 1;
+      else missed.push("State clearly that the student is incorrect.");
+
+      if (/lower.*activation|activation.*lower|lowers.*ea|ea/i.test(ans)) score += 3;
+      else missed.push("A catalyst lowers activation energy.");
+
+      if (/rate|faster|speed/i.test(ans)) score += 2;
+      else missed.push("A catalyst increases the rate of reaction.");
+
+      if (/does not.*delta|doesn't.*delta|does not.*Δh|enthalpy.*not/i.test(ans)) score += 2;
+      else missed.push("A catalyst does not change ΔH.");
+
+      if (/equilibrium.*not|does not.*equilibrium|constant.*not|yield.*not/i.test(ans)) score += 2;
+      else missed.push("A catalyst does not change equilibrium position or final yield.");
+
+      return {score, missed};
+    }
+  }
+];
+
+let currentQuestion = 0;
+let totalScore = 0;
+let answered = false;
+
+function loadQuestion() {
+  answered = false;
+
+  document.getElementById("answerInput").value = "";
+  document.getElementById("resultBox").style.display = "none";
+  document.getElementById("nextBtn").classList.add("hidden");
+
+  const q = questions[currentQuestion];
+
+  document.getElementById("questionMeta").textContent =
+    `Question ${currentQuestion + 1} of ${questions.length}`;
+
+  document.getElementById("difficulty").textContent =
+    `Difficulty: ${q.difficulty}`;
+
+  document.getElementById("questionText").textContent = q.question;
+
+  const progress = ((currentQuestion) / questions.length) * 100;
+  document.getElementById("progressBar").style.width = progress + "%";
+}
+
+function submitAnswer() {
+  if (answered) return;
+
+  const ans = document.getElementById("answerInput").value.trim();
+
+  if (!ans) {
+    alert("Please type an answer first.");
+    return;
+  }
+
+  const q = questions[currentQuestion];
+  const result = q.check(ans);
+  const score = Math.min(result.score, 10);
+  totalScore += score;
+  answered = true;
+
+  const resultBox = document.getElementById("resultBox");
+  resultBox.style.display = "block";
+
+  resultBox.className = "result";
+
+  let gradeText = "";
+  if (score >= 8) {
+    resultBox.classList.add("good");
+    gradeText = "Excellent ✅";
+  } else if (score >= 5) {
+    resultBox.classList.add("okay");
+    gradeText = "Partially correct ⚠️";
+  } else {
+    resultBox.classList.add("bad");
+    gradeText = "Needs revision ❌";
+  }
+
+  let missedHTML = "";
+
+  if (result.missed.length === 0) {
+    missedHTML = "<p><strong>What you missed:</strong> Nothing major. Great answer!</p>";
+  } else {
+    missedHTML = "<p><strong>What you missed:</strong></p><ul>";
+    result.missed.forEach(item => {
+      missedHTML += `<li>${item}</li>`;
+    });
+    missedHTML += "</ul>";
+  }
+
+  resultBox.innerHTML = `
+    <h3>${gradeText}</h3>
+    <p><strong>Your score:</strong> ${score}/10</p>
+    ${missedHTML}
+    <p><strong>Explanation:</strong> ${q.explanation}</p>
+    <p><strong>Sample answer:</strong></p>
+    <div class="sample">${q.sample}</div>
+  `;
+
+  document.getElementById("nextBtn").classList.remove("hidden");
+}
+
+function nextQuestion() {
+  currentQuestion++;
+
+  if (currentQuestion < questions.length) {
+    loadQuestion();
+  } else {
+    showFinalScreen();
+  }
+}
+
+function showFinalScreen() {
+  document.getElementById("quizArea").classList.add("hidden");
+  document.getElementById("finalScreen").classList.remove("hidden");
+  document.getElementById("progressBar").style.width = "100%";
+
+  const percentage = Math.round((totalScore / 100) * 100);
+
+  document.getElementById("finalScore").textContent =
+    `Final Score: ${totalScore}/100 (${percentage}%)`;
+
+  let comment = "";
+
+  if (percentage >= 85) {
+    comment = "🔥 Excellent! You have a strong understanding of Chemical Kinetics.";
+  } else if (percentage >= 70) {
+    comment = "✅ Good work! Revise mechanisms, Arrhenius equation, and rate law numericals.";
+  } else if (percentage >= 50) {
+    comment = "⚠️ Decent start, but you should revise integrated rate equations and order of reaction.";
+  } else {
+    comment = "📚 You need more revision. Focus on basics: rate law, order, half-life, and Arrhenius equation.";
+  }
+
+  document.getElementById("finalComment").textContent = comment;
+}
+
+function restartQuiz() {
+  currentQuestion = 0;
+  totalScore = 0;
+  answered = false;
+
+  document.getElementById("quizArea").classList.remove("hidden");
+  document.getElementById("finalScreen").classList.add("hidden");
+
+  loadQuestion();
+}
+
+loadQuestion();
+</script>
+
+</body>
+</html>
